@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>取締役会招集通知 自動生成ツール</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  font-size: 14px;
+  background: #f5f4f0;
+  color: #1a1a18;
+  min-height: 100vh;
+}
+
+header {
+  background: #fff;
+  border-bottom: 0.5px solid #dddcd7;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+header h1 {
+  font-size: 15px;
+  font-weight: 500;
+  color: #1a1a18;
+}
+
+header .subtitle {
+  font-size: 12px;
+  color: #888780;
+}
+
+.main {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 0;
+  min-height: calc(100vh - 53px);
+}
+
+.sidebar {
+  background: #fff;
+  border-right: 0.5px solid #dddcd7;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.preview-area {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-block {
+  margin-bottom: 20px;
+}
+
+.section-title {
+  font-size: 11px;
+  font-weight: 500;
+  color: #888780;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+}
+
+.field {
+  margin-bottom: 10px;
+}
+
+.field label {
+  display: block;
+  font-size: 12px;
+  color: #5f5e5a;
+  margin-bottom: 3px;
+}
+
+.field input[type="text"],
+.field input[type="date"],
+.field input[type="time"],
+.field select,
+.field textarea {
+  width: 100%;
+  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: #f5f4f0;
+  border: 0.5px solid #d3d1c7;
+  color: #1a1a18;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: #888780;
+  background: #fff;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 52px;
+  line-height: 1.6;
+}
+
+.divider {
+  border: none;
+  border-top: 0.5px solid #dddcd7;
+  margin: 16px 0;
+}
+
+.agenda-group-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #1a1a18;
+  margin: 14px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.agenda-group-label::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.label-resolution::before { background: #3C3489; }
+.label-discussion::before { background: #0F6E56; }
+.label-report::before { background: #854F0B; }
+
+.agenda-item {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 5px;
+}
+
+.agenda-item input {
+  flex: 1;
+  font-size: 12px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #f5f4f0;
+  border: 0.5px solid #d3d1c7;
+  color: #1a1a18;
+  font-family: inherit;
+  outline: none;
+}
+
+.agenda-item input:focus {
+  border-color: #888780;
+  background: #fff;
+}
+
+.btn-remove {
+  background: none;
+  border: none;
+  color: #b4b2a9;
+  cursor: pointer;
+  font-size: 15px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.btn-remove:hover { color: #E24B4A; background: #FCEBEB; }
+
+.btn-add {
+  font-size: 11px;
+  color: #5f5e5a;
+  background: none;
+  border: 0.5px solid #d3d1c7;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  margin-top: 2px;
+  font-family: inherit;
+  transition: background 0.1s;
+}
+
+.btn-add:hover { background: #f5f4f0; }
+
+.btn-generate {
+  width: 100%;
+  padding: 11px;
+  background: #1a1a18;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+  margin-top: 4px;
+  transition: background 0.15s;
+}
+
+.btn-generate:hover { background: #2c2c2a; }
+
+.btn-download {
+  width: 100%;
+  padding: 9px;
+  background: #fff;
+  border: 0.5px solid #d3d1c7;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #1a1a18;
+  cursor: pointer;
+  font-family: inherit;
+  margin-top: 6px;
+  transition: background 0.15s;
+}
+
+.btn-download:hover { background: #f5f4f0; }
+
+/* プレビュー */
+.preview-card {
+  background: #fff;
+  border: 0.5px solid #dddcd7;
+  border-radius: 10px;
+  padding: 48px 56px;
+  max-width: 720px;
+  margin: 0 auto;
+  width: 100%;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.preview-toolbar-label {
+  font-size: 11px;
+  color: #888780;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: #EAF3DE;
+  color: #3B6D11;
+}
+
+/* 招集通知本文スタイル */
+.doc {
+  font-family: "游明朝", "Yu Mincho", "Hiragino Mincho ProN", serif;
+  font-size: 13.5px;
+  line-height: 2;
+  color: #1a1a18;
+}
+
+.doc .doc-date { text-align: right; margin-bottom: 1em; }
+.doc .doc-to { margin-bottom: 1.5em; }
+.doc .doc-from { text-align: right; margin-bottom: 2em; }
+.doc .doc-from .company { font-size: 13.5px; }
+.doc .doc-from .rep { font-size: 13.5px; }
+
+.doc .doc-title {
+  text-align: center;
+  font-size: 16px;
+  font-weight: bold;
+  margin: 1.2em 0 1.8em;
+  letter-spacing: 0.08em;
+}
+
+.doc .greeting { margin-bottom: 1em; text-indent: 1em; }
+.doc .body-text { text-indent: 1em; margin-bottom: 1.5em; }
+.doc .keigo { text-align: right; margin-bottom: 1.5em; }
+.doc .ki { text-align: center; font-weight: bold; margin-bottom: 1.2em; letter-spacing: 0.3em; }
+
+.doc .item { margin-bottom: 0.8em; }
+.doc .item .item-label { font-weight: bold; }
+
+.doc .agenda-section { margin-top: 1em; }
+.doc .agenda-type-label {
+  font-weight: bold;
+  background: #f5f4f0;
+  padding: 2px 8px;
+  display: inline-block;
+  margin-bottom: 0.4em;
+  font-size: 13px;
+}
+.doc .agenda-line { padding-left: 1em; margin-bottom: 0.3em; }
+.doc .doc-end { text-align: right; margin-top: 1.5em; letter-spacing: 0.3em; }
+
+.placeholder {
+  text-align: center;
+  color: #b4b2a9;
+  font-family: "Hiragino Kaku Gothic ProN", sans-serif;
+  font-size: 13px;
+  padding: 80px 0;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>取締役会招集通知　自動生成ツール</h1>
+  <span class="subtitle">フォームに入力 → プレビュー確認 → ダウンロード</span>
+</header>
+
+<div class="main">
+  <!-- サイドバー（入力フォーム） -->
+  <aside class="sidebar">
+
+    <div class="section-block">
+      <div class="section-title">基本情報</div>
+      <div class="field">
+        <label>発信日</label>
+        <input type="date" id="issueDate">
+      </div>
+      <div class="field">
+        <label>会社名</label>
+        <input type="text" id="companyName" value="コロニー株式会社">
+      </div>
+      <div class="field">
+        <label>代表者役職</label>
+        <input type="text" id="repRole" value="代表取締役">
+      </div>
+      <div class="field">
+        <label>代表者氏名</label>
+        <input type="text" id="repName" value="清水　勇樹">
+      </div>
+      <div class="field">
+        <label>種別</label>
+        <select id="noticeType">
+          <option value="定時">定時取締役会</option>
+          <option value="臨時">臨時取締役会</option>
+        </select>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section-block">
+      <div class="section-title">開催日時・場所</div>
+      <div class="field">
+        <label>開催日</label>
+        <input type="date" id="meetingDate">
+      </div>
+      <div class="field">
+        <label>開始時刻</label>
+        <input type="time" id="meetingTime" value="11:00">
+      </div>
+      <div class="field">
+        <label>場所</label>
+        <input type="text" id="venue" value="当社（11F-D会議室）又はウェブ会議">
+      </div>
+      <div class="field">
+        <label>Teams URL（任意）</label>
+        <input type="text" id="teamsUrl" placeholder="https://teams.microsoft.com/meet/...">
+      </div>
+      <div class="field">
+        <label>会議ID・パスコード（任意）</label>
+        <input type="text" id="meetingId" placeholder="会議 ID: xxx　パスコード: xxx">
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section-block">
+      <div class="section-title">目的事項</div>
+
+      <div class="agenda-group-label label-resolution">決議事項</div>
+      <div id="resolutions"></div>
+      <button class="btn-add" onclick="addItem('resolutions', '第N号議案　')">＋ 追加</button>
+
+      <div class="agenda-group-label label-discussion">協議事項</div>
+      <div id="discussions"></div>
+      <button class="btn-add" onclick="addItem('discussions', '協議事項①　')">＋ 追加</button>
+
+      <div class="agenda-group-label label-report">報告事項</div>
+      <div id="reports"></div>
+      <button class="btn-add" onclick="addItem('reports', '定時報告事項①　')">＋ 追加</button>
+    </div>
+
+    <button class="btn-generate" onclick="generatePreview()">プレビューを生成する</button>
+    <button class="btn-download" onclick="downloadText()">テキストをダウンロード（.txt）</button>
+
+  </aside>
+
+  <!-- プレビューエリア -->
+  <main class="preview-area">
+    <div class="preview-toolbar">
+      <span class="preview-toolbar-label">プレビュー</span>
+      <span class="badge" id="previewBadge" style="display:none">生成済み</span>
+    </div>
+    <div class="preview-card" id="previewCard">
+      <div class="placeholder" id="placeholder">← 左のフォームに入力し「プレビューを生成する」を押してください</div>
+      <div class="doc" id="docOutput" style="display:none"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const counters = { resolutions: 0, discussions: 0, reports: 0 };
+
+function addItem(type, placeholder) {
+  counters[type]++;
+  const container = document.getElementById(type);
+  const div = document.createElement('div');
+  div.className = 'agenda-item';
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.placeholder = placeholder + '内容を入力';
+
+  const btn = document.createElement('button');
+  btn.className = 'btn-remove';
+  btn.textContent = '×';
+  btn.onclick = () => div.remove();
+
+  div.appendChild(input);
+  div.appendChild(btn);
+  container.appendChild(div);
+  input.focus();
+}
+
+function addItemWithValue(type, value) {
+  counters[type]++;
+  const container = document.getElementById(type);
+  const div = document.createElement('div');
+  div.className = 'agenda-item';
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = value;
+
+  const btn = document.createElement('button');
+  btn.className = 'btn-remove';
+  btn.textContent = '×';
+  btn.onclick = () => div.remove();
+
+  div.appendChild(input);
+  div.appendChild(btn);
+  container.appendChild(div);
+}
+
+function getItems(type) {
+  return Array.from(document.querySelectorAll(`#${type} .agenda-item input`))
+    .map(i => i.value.trim()).filter(Boolean);
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '（日付未入力）';
+  const d = new Date(dateStr + 'T00:00:00');
+  const weeks = ['日','月','火','水','木','金','土'];
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${weeks[d.getDay()]}）`;
+}
+
+function formatIssueDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+}
+
+function formatTime(timeStr) {
+  if (!timeStr) return '';
+  const [h, m] = timeStr.split(':');
+  return m === '00' ? `${parseInt(h)}時00分` : `${parseInt(h)}時${m}分`;
+}
+
+function el(tag, props, ...children) {
+  const e = document.createElement(tag);
+  if (props) Object.assign(e, props);
+  children.forEach(c => {
+    if (typeof c === 'string') e.appendChild(document.createTextNode(c));
+    else if (c) e.appendChild(c);
+  });
+  return e;
+}
+
+function p(className, ...children) {
+  const e = document.createElement('p');
+  if (className) e.className = className;
+  children.forEach(c => {
+    if (typeof c === 'string') e.appendChild(document.createTextNode(c));
+    else if (c) e.appendChild(c);
+  });
+  return e;
+}
+
+function generatePreview() {
+  const issueDate  = document.getElementById('issueDate').value;
+  const company    = document.getElementById('companyName').value || '（会社名未入力）';
+  const repRole    = document.getElementById('repRole').value || '';
+  const repName    = document.getElementById('repName').value || '';
+  const noticeType = document.getElementById('noticeType').value;
+  const meetingDate = document.getElementById('meetingDate').value;
+  const meetingTime = document.getElementById('meetingTime').value;
+  const venue      = document.getElementById('venue').value || '（場所未入力）';
+  const teamsUrl   = document.getElementById('teamsUrl').value.trim();
+  const meetingId  = document.getElementById('meetingId').value.trim();
+  const resolutions = getItems('resolutions');
+  const discussions = getItems('discussions');
+  const reports     = getItems('reports');
+
+  const doc = document.getElementById('docOutput');
+  doc.innerHTML = '';
+
+  doc.appendChild(p('doc-date', formatIssueDate(issueDate)));
+  doc.appendChild(p('doc-to', '取締役及び監査役　各位'));
+
+  const from = document.createElement('div');
+  from.className = 'doc-from';
+  from.appendChild(p('company', company));
+  from.appendChild(p('rep', `${repRole}　${repName}`));
+  doc.appendChild(from);
+
+  doc.appendChild(p('doc-title', `${noticeType}取締役会招集通知`));
+
+  doc.appendChild(p('greeting', '拝啓　時下ますますご清栄のこととお慶び申し上げます。'));
+  doc.appendChild(p('body-text', 'さて、下記のとおり取締役会を開催いたしますので、ご出席くださいますようお願い申し上げます。'));
+  doc.appendChild(p('keigo', '敬具'));
+  doc.appendChild(p('ki', '記'));
+
+  const item1 = document.createElement('div');
+  item1.className = 'item';
+  item1.innerHTML = `<span class="item-label">１．日時：</span>${formatDate(meetingDate)}　${formatTime(meetingTime)}`;
+  doc.appendChild(item1);
+
+  const item2 = document.createElement('div');
+  item2.className = 'item';
+  let venueHtml = `<span class="item-label">２．場所：</span>${venue}`;
+  if (teamsUrl) venueHtml += `<br><span style="padding-left:3em; font-size:12px; color:#5f5e5a;">${teamsUrl}</span>`;
+  if (meetingId) venueHtml += `<br><span style="padding-left:3em; font-size:12px; color:#5f5e5a;">${meetingId}</span>`;
+  item2.innerHTML = venueHtml;
+  doc.appendChild(item2);
+
+  const item3 = document.createElement('div');
+  item3.className = 'item';
+  item3.innerHTML = `<span class="item-label">３．目的事項：</span>`;
+  doc.appendChild(item3);
+
+  const agendaSection = document.createElement('div');
+  agendaSection.className = 'agenda-section';
+
+  if (resolutions.length > 0) {
+    const lbl = document.createElement('div');
+    lbl.innerHTML = '<span class="agenda-type-label">【決議事項】</span>';
+    agendaSection.appendChild(lbl);
+    resolutions.forEach(r => {
+      agendaSection.appendChild(p('agenda-line', r));
+    });
+  }
+
+  if (discussions.length > 0) {
+    const lbl = document.createElement('div');
+    lbl.style.marginTop = '0.6em';
+    lbl.innerHTML = '<span class="agenda-type-label">【協議事項】</span>';
+    agendaSection.appendChild(lbl);
+    discussions.forEach(d => {
+      agendaSection.appendChild(p('agenda-line', d));
+    });
+  }
+
+  if (reports.length > 0) {
+    const lbl = document.createElement('div');
+    lbl.style.marginTop = '0.6em';
+    lbl.innerHTML = '<span class="agenda-type-label">【報告事項】</span>';
+    agendaSection.appendChild(lbl);
+    reports.forEach(r => {
+      agendaSection.appendChild(p('agenda-line', r));
+    });
+  }
+
+  doc.appendChild(agendaSection);
+  doc.appendChild(p('doc-end', '以　上'));
+
+  document.getElementById('placeholder').style.display = 'none';
+  doc.style.display = 'block';
+  document.getElementById('previewBadge').style.display = 'inline-block';
+}
+
+function buildTextContent() {
+  const issueDate   = document.getElementById('issueDate').value;
+  const company     = document.getElementById('companyName').value || '';
+  const repRole     = document.getElementById('repRole').value || '';
+  const repName     = document.getElementById('repName').value || '';
+  const noticeType  = document.getElementById('noticeType').value;
+  const meetingDate = document.getElementById('meetingDate').value;
+  const meetingTime = document.getElementById('meetingTime').value;
+  const venue       = document.getElementById('venue').value || '';
+  const teamsUrl    = document.getElementById('teamsUrl').value.trim();
+  const meetingId   = document.getElementById('meetingId').value.trim();
+  const resolutions = getItems('resolutions');
+  const discussions = getItems('discussions');
+  const reports     = getItems('reports');
+
+  let t = '';
+  t += `${formatIssueDate(issueDate)}\n\n`;
+  t += `取締役及び監査役　各位\n\n`;
+  t += `${company}\n`;
+  t += `${repRole}　${repName}\n\n`;
+  t += `　　　　${noticeType}取締役会招集通知\n\n`;
+  t += `拝啓　時下ますますご清栄のこととお慶び申し上げます。\n\n`;
+  t += `さて、下記のとおり取締役会を開催いたしますので、ご出席くださいますようお願い申し上げます。\n\n`;
+  t += `敬具\n\n`;
+  t += `記\n\n`;
+  t += `１．日時：${formatDate(meetingDate)}　${formatTime(meetingTime)}\n\n`;
+  t += `２．場所：${venue}\n`;
+  if (teamsUrl)  t += `　　　${teamsUrl}\n`;
+  if (meetingId) t += `　　　${meetingId}\n`;
+  t += `\n３．目的事項：\n\n`;
+  if (resolutions.length > 0) {
+    t += `【決議事項】\n`;
+    resolutions.forEach(r => { t += `　${r}\n`; });
+    t += `\n`;
+  }
+  if (discussions.length > 0) {
+    t += `【協議事項】\n`;
+    discussions.forEach(d => { t += `　${d}\n`; });
+    t += `\n`;
+  }
+  if (reports.length > 0) {
+    t += `【報告事項】\n`;
+    reports.forEach(r => { t += `　${r}\n`; });
+    t += `\n`;
+  }
+  t += `以　上`;
+  return t;
+}
+
+function downloadText() {
+  const docVisible = document.getElementById('docOutput').style.display !== 'none';
+  if (!docVisible) {
+    alert('先にプレビューを生成してください。');
+    return;
+  }
+  const content = buildTextContent();
+  const blob = new Blob(['\uFEFF' + content], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '取締役会招集通知.txt';
+  a.click();
+}
+
+// 初期データ設定
+(function init() {
+  const today = new Date();
+  const fmt = d => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  };
+  document.getElementById('issueDate').value = fmt(today);
+  const meeting = new Date(today);
+  meeting.setDate(meeting.getDate() + 3);
+  document.getElementById('meetingDate').value = fmt(meeting);
+  document.getElementById('teamsUrl').value = 'https://teams.microsoft.com/meet/46964056874317?p=qjpyVl5BAUfr7jQZjJ';
+  document.getElementById('meetingId').value = '会議 ID: 469 640 568 743 17　パスコード: 8PC9xV3k';
+
+  [
+    ['resolutions', '第１号議案　社長選任の件'],
+    ['resolutions', '第２号議案　監査法人変更の件'],
+    ['resolutions', '第３号議案　1件1,000万円を超える支払の件'],
+    ['resolutions', '第４号議案　交際費会議費規程制定の件'],
+    ['resolutions', '第５号議案　出張旅費規程の改定の件'],
+  ].forEach(([t, v]) => addItemWithValue(t, v));
+
+  addItemWithValue('discussions', '協議事項①　オフィス移転計画の頭出し');
+
+  [
+    '定時報告事項①　決算数値報告（3月）',
+    '定時報告事項②　IPO準備の対応状況',
+    '定時報告事項③　監査役監査方針・計画',
+  ].forEach(v => addItemWithValue('reports', v));
+})();
+</script>
+</body>
+</html>
